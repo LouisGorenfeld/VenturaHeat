@@ -108,7 +108,17 @@ void roadInit(roadDef_t *def, roadLive_t *live);
 // yOffset is for shifting it up or down the screen
 // yOmitStart and yOmitEnd are for preventing overdraw when something like a tunnel or overpass
 // is drawn
+// Tunnel: If the line has the front of the tunnel, draw tunnel front texture at z=z_of_texture_change
+// If it's a line which is the inside of the tunnel then vertically stretch the 
+// Road texture will be changed to a darker variation at the point of the tunnel creation. Might have 
+// to push/pop for restore.
+// yOmitStart begins and it stops drawing the left and right side, instead waiting for the tunnel (or cliff)
+// routine to fill that part in
 void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, int yOmitEnd);
+// yClip is for tunnels (where we stop drawing the side wall so it doesn't overlap with the top of the tunnel)
+// zPos are offsets into the z table
+void drawWall(roadLive_t *live, pcxImage_t *dest, int side, int yStart, int yClip, int zPosStart, int zPosEnd);
+void drawWallSlice(roadLive_t *live, pcxImage_t *dest, int xStart, int yStart, int yEnd, fixed_t scale);
 // Add the display list item for the object
 void linkRoadObj(roadLive_t *live, roadObj_t *obj);
 void unlinkRoadObj(roadLive_t *live, roadObj_t *obj);

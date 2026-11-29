@@ -435,6 +435,8 @@ typedef struct renderState_t {
 } renderState_t;
 
 
+// I think we should fold the tunnel logic into this and it becomes responsible for yOmitStart/End itself
+// I initially thought it'd be two-stroke, but that requires another line table which is a waste of RAM.
 void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, int yOmitEnd)
 {
   int i;
@@ -447,6 +449,10 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, i
   fixed_t xoff = ITOFIX(live->xFront); // front to back
   fixed_t dx = 0, dy = 0;
   fixed_t y;
+
+  // We need to remember these for drawing cliffs and tunnel sides
+  int lastRoadL = -1;
+  int lastRoadR = 320;
 
   pcxImage_t *roadTex = live->roadTex;
   pcxImage_t *sideTex[2];
@@ -519,6 +525,9 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, i
     {
       if (sy < yOmitStart || sy > yOmitEnd)
         drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
+
+      lastRoadL = rl;
+      lastRoadR = rr;
     }
 
     if (scenObj && scenObj->sy == sy) 
