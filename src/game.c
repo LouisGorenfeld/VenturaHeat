@@ -607,7 +607,7 @@ void doGameDraw(void *s, pcxImage_t *buf)
     return;
   }
 
-  roadDraw(&state->roadCtlr.roadLive, buf, 0, 200, 200);
+  roadDraw(&state->roadCtlr.roadLive, buf, 0);
   blitPCXSprite(&gCarHoodImg, buf, 0,
                 buf->height - gCarHoodImg.height - (state->kaThump&2) - FIXTOI(state->hoodDuck)
   );

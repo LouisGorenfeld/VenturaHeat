@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
    int b = 0;
    int wrap = 10;
 	
-   if (argc < 3)
+   if (argc < 4)
 		return 1;
 
 	fp = fopen(argv[1], "rb");

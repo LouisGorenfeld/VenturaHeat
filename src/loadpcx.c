@@ -24,14 +24,16 @@ void loadPCX(pcxImage_t *img, unsigned char *data)
 	int rl;
 
    	memset(img, 0, sizeof(pcxImage_t));
-   
-	if (*p++ != 0x0A)	{ // Manufacturer 
-    printf("bad Manufacturer\n"); while(1);
+  
+  const int manufacturer = *p++;
+	if (manufacturer != 0x0A)	{ 
+    printf("bad Manufacturer: %x\n", (int)manufacturer); while(1);
 		return;
   }
 	p++;			// Skip version number
-	if (*p++ != 0x01)	{ // Encoding
-    printf("bad Encoding\n"); while(1);
+  const int encoding = *p++;
+	if (encoding != 0x01)	{
+    printf("bad Encoding: %d\n", encoding); while(1);
 		return;
   }
 

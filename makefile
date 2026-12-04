@@ -10,8 +10,12 @@ STRIP = i586-pc-msdosdjgpp-strip
 SRC_DIR = src
 CDATA_DIR = src/data
 BUILD_DIR = build
+DOS_DIR ?= C:\DEV\VenturaHeat
+# Enable long filenames before changing into the project directory.
+DOSBOX_PROJECT = dosbox-x -c 'c:' -c 'ver set 7 1' -c 'cd $(DOS_DIR)'
 
-TARGET = $(BUILD_DIR)/roadv3.exe
+TARGET = $(BUILD_DIR)/vheat.exe
+DOS_TARGET = $(subst /,\,$(TARGET))
 SRCS = $(wildcard $(addsuffix /*.c,$(SRC_DIR))) \
        $(wildcard $(addsuffix /*.cpp,$(SRC_DIR))) \
        $(wildcard $(addsuffix /*.c,$(CDATA_DIR)))
@@ -29,17 +33,16 @@ $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR) && mkdir -p $(BUILD_DIR)/data
 
 run: $(TARGET)
-	dosbox-x -c "c:" -c "cd C:\DEV\roadv3" -c "$(BUILD_DIR)\roadv3.exe" #-c "exit"
+	$(DOSBOX_PROJECT) -c '$(DOS_TARGET)'
 
 debug: $(TARGET)
-	dosbox-x -c "c:" -c "cd C:\DEV\roadv3" -c "gdb -ex run $(BUILD_DIR)\roadv3.exe" 
-	
-prof: $(TARGET)
-	dosbox-x -c "c:" -c "cd C:\DEV\roadv3" -c "gprof $(BUILD_DIR)\roadv3.exe > gprof.out" 
+	$(DOSBOX_PROJECT) -c 'gdb -ex run $(DOS_TARGET)'
 
+prof: $(TARGET)
+	$(DOSBOX_PROJECT) -c 'gprof $(DOS_TARGET) > gprof.out'
 
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all run clean
+.PHONY: all run debug prof clean
 

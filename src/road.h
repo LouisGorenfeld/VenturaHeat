@@ -114,7 +114,7 @@ void roadInit(roadDef_t *def, roadLive_t *live);
 // to push/pop for restore.
 // yOmitStart begins and it stops drawing the left and right side, instead waiting for the tunnel (or cliff)
 // routine to fill that part in
-void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, int yOmitEnd);
+void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset);
 // yClip is for tunnels (where we stop drawing the side wall so it doesn't overlap with the top of the tunnel)
 // zPos are offsets into the z table
 void drawWall(roadLive_t *live, pcxImage_t *dest, int side, int yStart, int yClip, int zPosStart, int zPosEnd);

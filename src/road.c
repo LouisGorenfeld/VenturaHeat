@@ -356,14 +356,19 @@ void moveRoadObj(roadLive_t *live, roadObj_t *obj, int zAmt)
 
 // Draw a row of the road on line sy with left and right of the road at
 // rl and rr, with the specified texture z
+// If the side textures are null, they will be skipped (good for tunnel/cliff drawing)
 void drawRow(pcxImage_t *dest, roadLive_t *live,
      pcxImage_t *roadTex, pcxImage_t **sideTex,
      int sy, int rl, int rr, int zOff)
 {
       int texWidth = rr - rl;
-      blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
+      if (sideTex[0])
+        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
+
       blitline(dest, rl, sy, rr, roadTex, (zOff>>3) % roadTex->height);
-      blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
+
+      if (sideTex[1])
+        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
 
       // Fill in for anything not covered by texture (based on color of first
       // pixel of the texture)
@@ -423,21 +428,7 @@ fixed_t ddShiftHill(fixed_t dd, int zIdx)
   }
 }
 
-typedef struct renderState_t {
-  pcxImage_t *roadTex;
-  pcxImage_t *sideTex[2];
-  roadObj_t *pObj;
-  fixed_t hw;
-  fixed_t xoff;
-  fixed_t dx;
-  fixed_t dy;
-  fixed_t y;
-} renderState_t;
-
-
-// I think we should fold the tunnel logic into this and it becomes responsible for yOmitStart/End itself
-// I initially thought it'd be two-stroke, but that requires another line table which is a waste of RAM.
-void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, int yOmitEnd)
+void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
 {
   int i;
 
@@ -458,13 +449,17 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, i
   pcxImage_t *sideTex[2];
   sideTex[0] = live->sideTex[0];
   sideTex[1] = live->sideTex[1];
-  
+
+  int leftSceneryType = 1;  // -1 cliff, 0 flat, 1 wall
+  int rightSceneryType = 0;
   
   int syLast = 0;
   int rlPrev = 0, rrPrev = 0, zOffPrev = 0;
   int havePrev = 0;
   roadObj_t *pObj;
   roadObj_t *scenObj = live->objHead;
+
+// Instead of building a map for the l and for 2-pass tunnel sides, just clip the road to the tunnels
 
   // zmap is ordered far to near, and we are drawing near to far
   y = (dest->height - 1 - yOffset) << 16;
@@ -523,9 +518,9 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, i
 
     if (sy < syLast)
     {
-      if (sy < yOmitStart || sy > yOmitEnd)
-        drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
+      drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
 
+      vline(dest, rl, sy, sy-10, 9);
       lastRoadL = rl;
       lastRoadR = rr;
     }
@@ -561,14 +556,11 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset, int yOmitStart, i
         int yfill;
         for (yfill = sy + 1; yfill < syLast; yfill++)
         {
-          if (yfill < yOmitStart || yfill > yOmitEnd)
-          {
-            fixed_t d = ((fixed_t)(yfill - sy) << FIXSHIFT) / span;
-            int riL = LININ(d, rl, rlPrev);
-            int riR = LININ(d, rr, rrPrev);
-            int zi = LININ(d, zOff, zOffPrev);
-            drawRow(dest, live, roadTex, &sideTex[0], yfill, riL, riR, zi);
-          }
+          fixed_t d = ((fixed_t)(yfill - sy) << FIXSHIFT) / span;
+          int riL = LININ(d, rl, rlPrev);
+          int riR = LININ(d, rr, rrPrev);
+          int zi = LININ(d, zOff, zOffPrev);
+          drawRow(dest, live, roadTex, &sideTex[0], yfill, riL, riR, zi);
         }
       }
 #endif
