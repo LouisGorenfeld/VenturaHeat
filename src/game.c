@@ -600,6 +600,48 @@ void drawDigiNum(pcxImage_t *dblBuf, pcxImage_t *numImg, int num, int x, int y)
 }
 
 void showTitle();
+
+void drawRaceCountin(pcxImage_t *buf, gameState_t *state)
+{
+  if (!state->startRaceCountdown)
+    return;
+      
+  int phase = state->startRaceCountdown / COUNTDOWNPHASELEN;
+  if (phase < 4) {
+    pcxImage_t *countInImg = gCountInImgs + phase; 
+    fixed_t scale = COUNTDOWNPHASELEN - ((state->startRaceCountdown % COUNTDOWNPHASELEN)<<9);
+    scale += ITOFIX(1);
+
+    fixed_t scaledWidth = scale * countInImg->width;
+    fixed_t scaledHeight = scale * countInImg->height;
+
+    int x = 160 - (FIXTOI(scaledWidth)>>1);
+    int y = 72 - (FIXTOI(scaledHeight)>>1); 
+    blitPCXScaledSprite(countInImg, buf, x, y, scale, scale, 200);
+  }
+}
+
+void drawHud(gameState_t *state, pcxImage_t *buf, int yOffset)
+{
+  drawSquare(buf, 0, yOffset, 320, 32+yOffset, 0);
+
+  int cx = (float)gTachImg.width * (float)state->plrCar.rpms / (float)OVERRPMS;
+  if (cx) {
+    blitPCXClip(&gTachImg, 
+      buf, 
+      24*4, 8+yOffset, 
+      0, yOffset, 
+      cx, gTachImg.height
+    );
+  }
+
+
+  const int yNums = yOffset + 4;
+  drawDigiNum(buf, &gFontDigiImg, FIXTOI(state->plrCar.car.speed), 0, yNums);
+  drawDigiNum(buf, &gFontDigiImg, state->plrCar.gear + 1, 200, yNums);
+  drawDigiNum(buf, &gFontDigiImg, state->timeLeft/70, 250, yNums);
+}
+
 void doGameDraw(void *s, pcxImage_t *buf)
 {
   gameState_t *state = (gameState_t*)s;
@@ -608,9 +650,16 @@ void doGameDraw(void *s, pcxImage_t *buf)
   }
 
   roadDraw(&state->roadCtlr.roadLive, buf, 0);
-  blitPCXSprite(&gCarHoodImg, buf, 0,
-                buf->height - gCarHoodImg.height - (state->kaThump&2) - FIXTOI(state->hoodDuck)
+  drawHud(state, buf, buf->height - 32);
+
+   int hoodTop = buf->height - gCarHoodImg.height + (state->kaThump&2) + FIXTOI(state->hoodDuck); // 159
+
+  blitPCXClip(&gCarHoodImg, buf,
+    0, hoodTop, // origin
+    0, 0, // start
+    gCarHoodImg.width, gCarHoodImg.height // end
   );
+
   if (state->msgCountdown > 0 && (state->msgCountdown & state->msgBlinkMask)) {
     if (state->msg) {
       int x = (320 - (strlen(state->msg)*gFontMedium.fontWidth)) >> 1;
@@ -622,33 +671,6 @@ void doGameDraw(void *s, pcxImage_t *buf)
     }
   }
 
-  // Draw the HUD
-  drawSquare(buf, 0, 0, 320, 32, 0);
-  int cx = (float)gTachImg.width * (float)state->plrCar.rpms / (float)OVERRPMS;
-  if (cx) {
-    blitPCXClip(&gTachImg, buf, 24*4, 8, 0, 0, cx, gTachImg.height);
-  }
-
-  if (state->startRaceCountdown) {
-    int phase = state->startRaceCountdown / COUNTDOWNPHASELEN;
-    if (phase < 4) {
-      pcxImage_t *countInImg = gCountInImgs + phase; 
-      fixed_t scale = COUNTDOWNPHASELEN - ((state->startRaceCountdown % COUNTDOWNPHASELEN)<<9);
-      scale += ITOFIX(1);
-
-      fixed_t scaledWidth = scale * countInImg->width;
-      fixed_t scaledHeight = scale * countInImg->height;
-
-      int x = 160 - (FIXTOI(scaledWidth)>>1);
-      int y = 72 - (FIXTOI(scaledHeight)>>1); 
-      blitPCXScaledSprite(countInImg, buf, x, y, scale, scale, 200);
-    }
-  }
-
-  // TODO: We really might want to make a compatible font ..
-  drawDigiNum(buf, &gFontDigiImg, FIXTOI(state->plrCar.car.speed), 0, 4);
-  drawDigiNum(buf, &gFontDigiImg, state->plrCar.gear + 1, 200, 4);
-  drawDigiNum(buf, &gFontDigiImg, state->timeLeft/70, 250, 4);
 }
 
 

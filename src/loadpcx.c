@@ -205,7 +205,8 @@ void blitPCXClip(pcxImage_t *img, pcxImage_t *dest,
  int width = xEnd - xStart;
  int height = yEnd - yStart;
 
- if (y+height < 0 || x+width < 0 || y >= 200 || x >= 320)
+ // Entirely off-screen
+ if (y+height < 0 || x+width < 0 || y >= dest->height || x >= dest->width)
      return;
      
  if (y < 0)
@@ -222,13 +223,15 @@ void blitPCXClip(pcxImage_t *img, pcxImage_t *dest,
  }
  if (y+height >= dest->height)
  {
-     height -= y + height - dest->height;
-     yEnd = dest->height - 1;
+     int overshoot = y + height - dest->height;
+     height -= overshoot;
+     yEnd -= overshoot;
  }
  if (x+width >= 320)
  {
-     width -= x + width - dest->width;
-     xEnd = 319;
+     int overshoot = x + width - dest->width;
+     width -= overshoot;
+     xEnd -= overshoot;
  }
 
  
