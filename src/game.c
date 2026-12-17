@@ -654,11 +654,8 @@ void doGameDraw(void *s, pcxImage_t *buf)
 
    int hoodTop = buf->height - gCarHoodImg.height + (state->kaThump&2) + FIXTOI(state->hoodDuck); // 159
 
-  blitPCXClip(&gCarHoodImg, buf,
-    0, hoodTop, // origin
-    0, 0, // start
-    gCarHoodImg.width, gCarHoodImg.height // end
-  );
+   hoodTop = buf->height = gCarHoodImg.height;
+//   blitPCXSprite(&gCarHoodImg, buf, 0, 0);
 
   if (state->msgCountdown > 0 && (state->msgCountdown & state->msgBlinkMask)) {
     if (state->msg) {
