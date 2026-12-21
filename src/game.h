@@ -44,6 +44,7 @@ typedef struct gameState_t
   plrCtrls_t plrCtrls;
   unsigned char kaThump;
   fixed_t hoodDuck;
+  int lastRpms;
   sfxState_t sfxState;
 
   char *msg;

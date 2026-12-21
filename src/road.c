@@ -362,13 +362,13 @@ void drawRow(pcxImage_t *dest, roadLive_t *live,
      int sy, int rl, int rr, int zOff)
 {
       int texWidth = rr - rl;
-      if (sideTex[0])
-        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
+//      if (sideTex[0])
+//        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
 
       blitline(dest, rl, sy, rr, roadTex, (zOff>>3) % roadTex->height);
 
-      if (sideTex[1])
-        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
+//      if (sideTex[1])
+//        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
 
       // Fill in for anything not covered by texture (based on color of first
       // pixel of the texture)
@@ -466,6 +466,10 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
   dy = 1 << 16;
   pObj = live->objHead;
 
+  static short yLowest[640]; // Column buffer for cliffs to avoid overdraw  (big enough to accomodate any low res)
+  for (int i=0; i < dest->width; i++)
+    yLowest[i] = dest->height;
+
   for (i=ZMAPLEN-1; i >= 0; i--)
   {
     int rl = FIXTOI(xoff+HSW16-hw);
@@ -520,9 +524,35 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
     {
       drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
 
-      vline(dest, rl, sy, sy-10, 9);
-      lastRoadL = rl;
-      lastRoadR = rr;
+#if CLIFFS_WIP
+      // Draw cliffs
+      if (rl < lastRoadL && sy < dest->height-1 && rl < dest->width) {
+        int cliffx = rl;
+        if (cliffx < 0)
+          cliffx = 0;
+        for (; cliffx < lastRoadL; cliffx++) {
+          vline(dest, cliffx, sy+1, yLowest[cliffx], 8);        
+       }
+      }
+      else {
+        
+      }
+
+      // Update occlusion buffer
+      if (rl >= 0 && rl < dest->width)  {
+        for (; lastRoadL < rl; lastRoadL++) {
+          if (lastRoadL >= 0 && lastRoadL <= dest->width)
+            yLowest[lastRoadL] = sy;
+        }
+      }
+      if (rr >= 0 && rr < dest->width) {
+        for (; lastRoadR > rr; lastRoadR--) {
+          if (lastRoadR >= 0 && lastRoadR <= dest->width) {
+            yLowest[lastRoadR] = sy;
+          }
+        }
+      }
+#endif
     }
 
     if (scenObj && scenObj->sy == sy) 
@@ -560,7 +590,21 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
           int riL = LININ(d, rl, rlPrev);
           int riR = LININ(d, rr, rrPrev);
           int zi = LININ(d, zOff, zOffPrev);
-          drawRow(dest, live, roadTex, &sideTex[0], yfill, riL, riR, zi);
+          drawRow(dest, live, roadTex, sideTex, yfill, riL, riR, zi);
+
+          if (riL < 0)
+            riL = 0;
+          else if (riL >= dest->width)
+            riL = dest->width-1;
+          if (riR < 0)
+            riR = 0;
+          else if (riR >= dest->width)
+            riR = dest->width-1;
+
+          for (int j=riL; j <= riR; j++) {
+            printf("%d %d\n", j, yfill);
+            yLowest[j] = yfill;
+          }
         }
       }
 #endif

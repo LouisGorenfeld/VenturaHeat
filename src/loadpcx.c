@@ -325,8 +325,13 @@ void blitPCXSprite(pcxImage_t *img, pcxImage_t *dest, int x, int y)
 
  int j;
 
+ int height = img->height;
+ int bottom = y + img->height;
+ if (bottom >= dest->height)
+   height -= bottom - dest->height;
+  
 
- for (j=0; j < img->height; j++)
+ for (j=0; j < height; j++)
  {
   unsigned char *wp = dest->lines[y] + x;
   unsigned char *rp = img->lines[j];

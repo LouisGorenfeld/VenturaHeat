@@ -422,7 +422,8 @@ void doGameLogic(void *s)
 
   doGearBox(&state->plrCar, &state->plrCtrls);
   int freq = 50 + ((state->plrCar.rpms) >> 3);
-  freq += rand() & 0x1f;
+//  freq += rand() & 0x1f; Randomze frequency, but I don't think the clock is fast enough to add grit. It just makes it sound wonky.
+  freq += (state->kaThump?0x40:0);  
   setSfxFrequency(&state->sfxState, kSFX_Engine, freq);
 
 //  state->hoodDuck = state->plrCtrls.gas << 4;
@@ -644,18 +645,33 @@ void drawHud(gameState_t *state, pcxImage_t *buf, int yOffset)
 
 void doGameDraw(void *s, pcxImage_t *buf)
 {
+  static const int kHudHeight = 32;
+  static const int kHoodOverlapHud  = 16;
+  const int kHudY = buf->height - kHudHeight;
+
+  clearImage(buf);
+
   gameState_t *state = (gameState_t*)s;
   if (state->gameOverCountdown == 0) {
     return;
   }
 
   roadDraw(&state->roadCtlr.roadLive, buf, 0);
-  drawHud(state, buf, buf->height - 32);
 
-   int hoodTop = buf->height - gCarHoodImg.height + (state->kaThump&2) + FIXTOI(state->hoodDuck); // 159
-
-   hoodTop = buf->height = gCarHoodImg.height;
-//   blitPCXSprite(&gCarHoodImg, buf, 0, 0);
+  
+  state->hoodDuck = (state->lastRpms - state->plrCar.rpms) << 6;
+  state->lastRpms = state->plrCar.rpms;
+  int hoodTop = kHudY - gCarHoodImg.height + (state->kaThump&2) + FIXTOI(state->hoodDuck) + kHoodOverlapHud;
+  int hoodXoff = 0;
+  if (state->plrCar.car.speed > 50) {
+    int wheel = state->plrCtrls.wheel;
+    if (wheel > 0)
+      hoodXoff -= 1;
+    else if (wheel < 0)
+      hoodXoff += 1;
+  }
+  blitPCXSprite(&gCarHoodImg, buf, hoodXoff, hoodTop);
+  drawHud(state, buf, kHudY);
 
   if (state->msgCountdown > 0 && (state->msgCountdown & state->msgBlinkMask)) {
     if (state->msg) {
