@@ -139,64 +139,33 @@ class RADPlayer {
         void                LoadInstFeedbackOPL3(int channum, int which, uint8_t fb);
         void                Portamento(uint16_t channum, CEffects *fx, int8_t amount, bool toneslide);
         void                Transpose(int8_t note, int8_t octave);
-        // RAD algorithms 0 and 1 use Chn2Offsets3 and operator slots
-        // 0 (carrier) and 1 (modulator). Keep both halves in the virtual
-        // cache, but never send the other half's blank/key-off writes.
-        inline void SetOPL3(uint16_t reg, uint8_t data) {
-            OPL3Regs[reg] = data;
-#ifdef RAD_USE_OPL3
-            int offset = (reg > 0xFF) ? 2 : 0;
-#ifdef CLONEMODE
-            outportb(ADLIB + offset, reg);
-            outportb(ADLIB + offset + 1, data);
-            for (int i = 0; i < 4; i++)
-                inportb(ADLIB + offset);
-#else
-            outportb(ADLIB + offset, reg);
-            for (int i = 0; i < 6; i++)
-                inportb(ADLIB + offset);
-            outportb(ADLIB + offset + 1, data);
-            for (int i = 0; i < 6; i++)
-                inportb(ADLIB + offset);
-#endif
-#else
-            // Bank 0 channels 3..5 become 0..2. Bank 1 channels
-            // 3..8 retain their numbers. Filter BEFORE dropping bit 8.
-            uint8_t dest = (uint8_t)reg;
-            if (reg == 1 || reg == 8 || reg == 0xBD) {
-                // Global registers pass through only from bank 0.
-            } else if (dest >= 0xA0 && dest < 0xD0) {
-                int ch = dest & 15;
-                if (ch < 3 || ch > (reg < 0x100 ? 5 : 8))
-                    return;
-                if (reg < 0x100)
-                    dest -= 3;
-                if (dest >= 0xC0)
-                    data &= 0x0F;
-            } else {
-                // Operator groups 20/40/60/80/E0. Each row of
-                // three voices occupies six slots with a stride of eight.
-                if (dest < 0x20 || (dest >= 0xA0 && dest < 0xE0))
-                    return;
-                int slot = dest & 0x1F;
-                if (slot >= 8 && slot <= 13) {
-                    if (reg < 0x100)
-                        dest -= 8;
-                } else if (reg < 0x100 || slot < 16 || slot > 21) {
-                    return;
-                }
-                if (dest >= 0xE0)
-                    data &= 3;
-            }
+        inline void                SetOPL3(uint16_t reg, uint8_t data) {
+                                         OPL3Regs[reg] = data;
+                                 int offset = (reg > 0xFF) ? 2 : 0;
 
-            outportb(ADLIB, dest);
-            for (int i = 0; i < 6; i++)
-                inportb(ADLIB);
-            outportb(ADLIB + 1, data);
-            for (int i = 0; i < 35; i++)
-                inportb(ADLIB);
-#endif
-        }
+        #ifdef CLONEMODE
+                                 outportb(ADLIB + offset, reg);
+
+                                 outportb(ADLIB + offset + 1, data);
+
+                                 // Wait
+                                 for (int i=0; i < 4; i++)
+                                      inportb(ADLIB + offset);
+        #else
+
+
+                                 outportb(ADLIB + offset, reg);
+                                 for (int i=0; i < 6; i++)
+                                      inportb(ADLIB + offset);
+
+                                 outportb(ADLIB + offset + 1, data);
+                                 for (int i=0; i < 6; i++)
+                                      inportb(ADLIB + offset);
+
+        #endif
+
+//                                gAdlibCommands++;
+                            }
         uint8_t             GetOPL3(uint16_t reg) const {
                                 return OPL3Regs[reg];
                             }
