@@ -362,13 +362,13 @@ void drawRow(pcxImage_t *dest, roadLive_t *live,
      int sy, int rl, int rr, int zOff)
 {
       int texWidth = rr - rl;
-//      if (sideTex[0])
-//        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
+      if (sideTex[0])
+        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
 
       blitline(dest, rl, sy, rr, roadTex, (zOff>>3) % roadTex->height);
 
-//      if (sideTex[1])
-//        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
+      if (sideTex[1])
+        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
 
       // Fill in for anything not covered by texture (based on color of first
       // pixel of the texture)
@@ -602,7 +602,6 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
             riR = dest->width-1;
 
           for (int j=riL; j <= riR; j++) {
-            printf("%d %d\n", j, yfill);
             yLowest[j] = yfill;
           }
         }
