@@ -17,6 +17,9 @@
 #define MEDHILL_D -100
 //#define SHARPHILL 1000
 
+#define FEATURE_CLIFF 1
+#define FEATURE_WALL 2
+
 char *parseTexChange(roadCtlr_t *ctlr, char *ch);
 
 void roadCtlInit(roadCtlr_t *ctlr)
@@ -38,8 +41,8 @@ void roadCtlInit(roadCtlr_t *ctlr)
 
 
 */
-  ctlr->stage[0].cmd = "L,L,l,l,R,d,r,d,_,_,r,ur,r,_,dl,_,ur,dl,_,_,_";
-//  ctlr->stage[0].cmd = "D,r,_,l,u,d,r,d,_,_,r,ur,r,_,dl,_,ur,dl,_,_,_";
+  //ctlr->stage[0].cmd = "F(01),L,L,l,l,R,d,r,d,_,_,r,ur,r,_,dl,_,ur,dl,_,_,_"; // My debug crap
+  ctlr->stage[0].cmd = "D,r,_,l,u,d,r,d,_,_,r,ur,r,_,dl,_,ur,dl,_,_,_"; // The real stage 1
   ctlr->stage[1].cmd = "_,l,r,_,ur,d,_,l,u,d,r,d,dr,u,rD,l,_,_,U,D";
 //  ctlr->stage[1].cmd = "T(24),l,r,_,ur,d,_,l,u,d,r,d,dr,u,rD,l,_,_,U,D";
   ctlr->stage[2].cmd = "T(02),d,l,u,dr,u,d,_,l,r,L,L,u,d,r,R,ru,u,_,_,_"; 
@@ -59,6 +62,8 @@ void roadCtlInit(roadCtlr_t *ctlr)
   roadCtlSetTexture(ctlr, TEXLOC_ROAD, getRoadTex(0));
   roadCtlSetTexture(ctlr, TEXLOC_LEFT, getSideTex(0));
   roadCtlSetTexture(ctlr, TEXLOC_RIGHT, getSideTex(0));
+ // roadCtlSetFeature(ctlr, TEXLOC_LEFT, 0);
+//  roadCtlSetFeature(ctlr, TEXLOC_RIGHT, 1);
 
   ctlr->scenIndex1[0] = SCENINDEX_BUSH;
   ctlr->scenIndex2[0] = SCENINDEX_BARETREE;

@@ -7,20 +7,35 @@
 
 // Road description language (null-terminated string)
 // --------------------------------------------------
+// Actually implemented:
 // l/L light/medium left
 // r/R light/medium right
 // h/H hairpin left/right
 // u/U gentle/steep undulation (toggle uphill, toggle downhill)
-// 2/3/4/i set number of lanes/island (moves the two roads inward/outward)
-// F(RX)   for road R, toggle feature X (0=lcliff, 1=rcliff, 2=tunnel)
 // T(SX)   set texture X for side S (0=left, 1=road, 2=right)
-// t(SXY)   same, but briefly (for finish lines, crossroads, etc). Y specifies the
-//         texture it goes to after displaying one iteration of the X texture
+// F(RX)   for road side R (0,1), toggle Feature X (0=cliff, 1=tunnel/building/etc side)
+//         It draws the side texture upwards or downwards from the side 
+//         of the road, instead of drawing it as a horizontal surface
+//         When these are on, you don't get side scenery objects, 
+
+
+
+
+// Ideas:
+// O(SX)   offset for the cliff feature so that it can move inward and outward (smoother transitions?)
+//         the horizontal span of the road will be drawn wider w/ a flat color to accomodate it
+// I(SX)   inset for the wall feature. A tunnel might be narrower than the road, especially if
+//         combined with the cliff.
+// We should interpolate between the section y and the value of the offsets/insets at the front of the screen
+
+// 2/3/4/i set number of lanes/island (moves the two roads inward/outward)
 // G(SYX)  change generator for side S to style Y spitting out object X
 //         Styles: (0=sparse, 1=dense, 2=horizontal rows, 3=lining road)
-// O(RLX)  generate single object X in lane L on road R
+// o(RLX)  generate single object X in lane L on road R
 // B(AB)   branch roads into commandset A for left road, commandset B for right
 //         roads rejoin when the active road's list runs off the end
+// t(SXY)   same, but briefly (for finish lines, crossroads, etc). Y specifies the
+//         texture it goes to after displaying one iteration of the X texture
 //
 // ,       End command and wait for the next segment to continue parsing
 
@@ -90,6 +105,7 @@ typedef struct roadCtlr_t
   int scenIndex1[3];  // Scenery images to use for randomly generated scenery
   int scenIndex2[3];  // Index is left, road, right
 
+  fixed_t wallXOffset;    // Walls don't have to be flush with the left or right side of the road
 } roadCtlr_t;
 
 typedef enum texLoc_t

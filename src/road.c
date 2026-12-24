@@ -8,7 +8,7 @@
 #include "lmath.h"
 #include "roadctlr.h" // NEARCULL/FARCULL
 
-#define DEBUGDRAW
+//#define DEBUGDRAW
 //#define DXLIMIT
 
 #define ROADH 100
@@ -516,7 +516,7 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
 
     // Finding texture y coordinate:
     // Shift 12-bit z value down to a range that repeats a reasonable
-    // number of times for our 32px-high texture (arbitrary).
+  // number of times for our 32px-high texture (arbitrary).
     while (scenObj && scenObj->car->type != CARTYPE_DUMMY_SCEN)
       scenObj = scenObj->next;
 
