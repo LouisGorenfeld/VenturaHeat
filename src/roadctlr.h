@@ -16,7 +16,7 @@
 // F(RX)   for road side R (0,1), toggle Feature X (0=cliff, 1=tunnel/building/etc side)
 //         It draws the side texture upwards or downwards from the side 
 //         of the road, instead of drawing it as a horizontal surface
-//         When these are on, you don't get side scenery objects, 
+//         When these are on, you don't get side scenery objects.
 
 
 
@@ -80,6 +80,10 @@ Prior to moving the z position where it cuves
 */
 
 #define MAX_STAGES 7
+
+#define FEATURE_OFF 0
+#define FEATURE_CLIFF 1
+#define FEATURE_WALL 2
 
 typedef struct roadStage_t
 {

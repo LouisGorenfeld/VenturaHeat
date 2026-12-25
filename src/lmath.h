@@ -5,8 +5,11 @@ typedef int fixed_t;
 extern fixed_t gSinTab[256];
 
 
+
 // Degree is 0 - 1.0 in fixed point
 fixed_t getCurve(fixed_t degree);
+
+fixed_t getTexDiv128(int pixelsToSpan);
 
 #define FSIN(a) (gSinTab[((a)&255)])
 #define FCOS(a) (gSinTab[((a)+64)&255])

@@ -98,6 +98,7 @@ struct roadLive_t
 
   pcxImage_t *sideTex[2];     // Pointer to left and right side textures
   pcxImage_t *roadTex;
+  int roadFeature[2];            // Bitfields for L and R sides 
 
   fixed_t xHorizon;
   fixed_t yOffsetHorizon;

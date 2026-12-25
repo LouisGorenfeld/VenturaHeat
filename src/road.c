@@ -62,8 +62,7 @@ void roadInit(roadDef_t *def, roadLive_t *live)
   live->xBack  = 0<<16;
 }
 
-// TODO: Move into loadpcx
-void blitline(pcxImage_t *dest, int destxL, int desty, int destxR,
+void blitHTexLine(pcxImage_t *dest, int destxL, int desty, int destxR,
      pcxImage_t *src, int srcy)
 {
 // A table for screen lines might be nice here
@@ -88,7 +87,8 @@ void blitline(pcxImage_t *dest, int destxL, int desty, int destxR,
   if (destxR < 0 || destxL >= dest->width)
     return;
 
-  dx = srcWidth / (destxR - destxL);  // Could table this per sy without adjustment..?
+//  dx = srcWidth / (destxR - destxL);  // Could table this per sy without adjustment..?
+  dx = getTexDiv128(destxR - destxL);
   // dx is 1/scale, which is z, so if we'd designed the zmap just right
   // we could probably use its value shifted some amount ;D
 
@@ -115,7 +115,7 @@ void blitline(pcxImage_t *dest, int destxL, int desty, int destxR,
     if (destxR >= dest->width)
     {
       ri += dx * (destxR - dest->width - 1);
-      destxR = 319;
+      destxR = dest->width-1;
     }
   
     if (destxL < 0)
@@ -127,6 +127,71 @@ void blitline(pcxImage_t *dest, int destxL, int desty, int destxR,
       *wp = rline[ri >> 16];
   }
 }
+
+#ifdef WIP
+void blitVTexLine(pcxImage_t *dest, int destx, int destyT, int destyB,
+     pcxImage_t *src, int srcy)
+{
+// A table for screen lines might be nice here
+// We could even just reuse the image structure
+  char *wstop;
+  char *rline = src->lines[srcy];
+  char *wp;
+  int flipped = 0;
+  fixed_t srcWidth = src->width << 16;
+  
+  fixed_t ri = 0;
+  fixed_t dy;
+
+  if (destyT > destyB)
+  {
+    int t = destyT;
+    destyT = destyB;
+    destyB = t;
+    flipped = 1;
+  }
+
+  if (destyB < 0 || destyT >= dest->height)
+    return;
+
+  dy = srcWidth / (destyB - destyT);  // Could table this per sx without adjustment..?
+ 
+  if (!flipped)
+  {
+    // Draw top to bottom
+    if (destyT < 0)
+    {
+      ri += dy * -destyT;
+      destyT = 0;
+    }
+  
+    if (destyB >= dest->height)
+      destyB = dest->height - 1;
+
+    wp = dest->lines[desty] + destxL;
+    wstop = dest->lines[desty] + destxR;
+    for (; wp <= wstop; wp++, ri += dy)
+      *wp = rline[ri >> 16];
+  }
+  else
+  {
+    // Draw bottom to top
+    if (destyB >= dest->width)
+    {
+      ri += dy * (destyB - dest->width - 1);
+      destyB = dest->width-1;
+    }
+  
+    if (destyT < 0)
+      destyT = 0;
+
+    wstop = dest->lines[desty] + destxL;
+    wp = dest->lines[desty] + destxR;
+    for (; wp >= wstop; wp--, ri += dx)
+      *wp = rline[ri >> 16];
+  }
+}
+#endif
 
 void dumpRoad(roadLive_t *live) 
 {
@@ -363,17 +428,17 @@ void drawRow(pcxImage_t *dest, roadLive_t *live,
 {
       int texWidth = rr - rl;
       if (sideTex[0])
-        blitline(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
+        blitHTexLine(dest, rr + texWidth, sy, rr, sideTex[0], (zOff>>3) % (sideTex[0]->height));
 
-      blitline(dest, rl, sy, rr, roadTex, (zOff>>3) % roadTex->height);
+
+      blitHTexLine(dest, rl, sy, rr, roadTex, (zOff>>3) % roadTex->height);
 
       if (sideTex[1])
-        blitline(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
+        blitHTexLine(dest, rl - texWidth, sy, rl, sideTex[1], (zOff>>3) % (sideTex[1]->height));
 
       // Fill in for anything not covered by texture (based on color of first
       // pixel of the texture)
       if (rr + texWidth < dest->width - 1)
-//        hline(dest, rr + texWidth, sy, dest->width - 1, 96+12);
         hline(dest, rr + texWidth, sy, dest->width - 1, sideTex[0]->pixels[0]);
       if (rl - texWidth > 0)
         hline(dest, 0, sy, rl - texWidth, sideTex[1]->pixels[0]);
@@ -522,37 +587,35 @@ void roadDraw(roadLive_t *live, pcxImage_t *dest, int yOffset)
 
     if (sy < syLast)
     {
-      drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
 
-#if CLIFFS_WIP
-      // Draw cliffs
-      if (rl < lastRoadL && sy < dest->height-1 && rl < dest->width) {
-        int cliffx = rl;
-        if (cliffx < 0)
-          cliffx = 0;
-        for (; cliffx < lastRoadL; cliffx++) {
-          vline(dest, cliffx, sy+1, yLowest[cliffx], 8);        
-       }
+      if (live->roadFeature[0] == FEATURE_OFF) {
+        drawRow(dest, live, roadTex, &sideTex[0], sy, rl, rr, zOff);
       }
-      else {
-        
-      }
-
-      // Update occlusion buffer
-      if (rl >= 0 && rl < dest->width)  {
-        for (; lastRoadL < rl; lastRoadL++) {
-          if (lastRoadL >= 0 && lastRoadL <= dest->width)
-            yLowest[lastRoadL] = sy;
+      else if (live->roadFeature[0] & FEATURE_CLIFF) {
+        if (rl < lastRoadL && sy < dest->height-1 && rl < dest->width) {
+          int cliffx = rl;
+          if (cliffx < 0)
+            cliffx = 0;
+          for (; cliffx < lastRoadL; cliffx++) {
+            vline(dest, cliffx, sy+1, yLowest[cliffx], 8);        
+          }
         }
-      }
-      if (rr >= 0 && rr < dest->width) {
-        for (; lastRoadR > rr; lastRoadR--) {
-          if (lastRoadR >= 0 && lastRoadR <= dest->width) {
-            yLowest[lastRoadR] = sy;
+
+        // Update occlusion buffer
+        if (rl >= 0 && rl < dest->width)  {
+          for (; lastRoadL < rl; lastRoadL++) {
+            if (lastRoadL >= 0 && lastRoadL <= dest->width)
+              yLowest[lastRoadL] = sy;
+          }
+        }
+        if (rr >= 0 && rr < dest->width) {
+          for (; lastRoadR > rr; lastRoadR--) {
+            if (lastRoadR >= 0 && lastRoadR <= dest->width) {
+              yLowest[lastRoadR] = sy;
+            }
           }
         }
       }
-#endif
     }
 
     if (scenObj && scenObj->sy == sy) 
@@ -756,12 +819,11 @@ fixed_t getHillAmount(roadLive_t *live)
 
 void drawRadar(roadLive_t *live, pcxImage_t *dest) 
 {
-  const int baseX = 320 - 50;
+  const int baseX = dest->width - 50;
   const int baseY = 50;
   const int zRange = ZFARCULL - ZNEARCULL;
   roadObj_t *pObj = live->objHead;
 
-//  blitline(dest, baseX, baseY, baseX + FIXTOI(pObj->x * 40), 15);
   while (pObj) {
     // road z is 0-4096 , x is fixed_t -1.0 to +1.0 for on-the-road
     if (pObj->x >= ITOFIX(-1) && pObj->x <= ITOFIX(1)) {

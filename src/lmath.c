@@ -2,6 +2,7 @@
 #include "lmath.h"
 
 int gExpTab[256];
+fixed_t gTexDivTab128[256];
 
 int gSinTab[256] = {
 	0, 1608, 3215, 4821, 6423, 8022, 9616, 11204, 12785, 14359, 15923, 17479, 19024, 20557, 22078, 23586, 
@@ -54,6 +55,24 @@ fixed_t getCurve(fixed_t d)
     return gExpTab[degree];
   else
     return -gExpTab[-degree];
+}
+
+fixed_t getTexDiv128(int pixelsToSpan)
+{
+  static int needsInit = 1;
+  if (needsInit) 
+  {
+    for (int i=0; i < 256; i++)
+    {
+      gTexDivTab128[i] = (128<<FIXSHIFT) / i; // this is the same as a z tab (1/x relationship) isn't it? We can reduce that to a shift easily and save a table
+    }
+    needsInit = 0;
+  }
+
+  if (pixelsToSpan >= 256)
+    return gTexDivTab128[255];
+  
+  return gTexDivTab128[pixelsToSpan];
 }
 
 
